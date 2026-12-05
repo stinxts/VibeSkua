@@ -67,8 +67,7 @@ public partial class ScriptInventory : IScriptInventory
 
     public bool SyncClassEquip() => Flash.Call<bool>("syncClassEquip");
 
-    // A class's flag can be stale on Game4000 either way (see SyncClassEquip): the old class can still read as
-    // equipped, or the new one as not. For a class, correct the flags from the game's equipment data before
+    // For a class, repair inconsistent flags (none or several classes flagged, see SyncClassEquip) before
     // answering from them.
     public bool IsEquipped(int id)
     {

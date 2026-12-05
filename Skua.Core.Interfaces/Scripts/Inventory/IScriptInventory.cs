@@ -31,8 +31,9 @@ public interface IScriptInventory : ICanEquip
     bool IsFavorited(int itemId);
 
     /// <summary>
-    /// Copies the class the server equipped (the game's equipment data) onto the inventory's equipped flags.
-    /// The Game4000 client can leave a class's flag stale after an equip that the server accepted.
+    /// Repairs the class equipped flags when they are inconsistent (no class or more than one class flagged),
+    /// picking the class from the game's equipment data. A single flagged class is left as is: on Game4000 it is
+    /// fresher than the equipment data, which is not updated for an equip answered during a map join.
     /// </summary>
     /// <returns><see langword="true"/> if any flag was corrected.</returns>
     bool SyncClassEquip();

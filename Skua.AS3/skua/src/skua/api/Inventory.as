@@ -38,10 +38,11 @@ public class Inventory {
         return Boolean(store.has(itemID)).toString();
     }
 
-    // Game4000 can leave bEquip on the class slot stale: its equipItem handler updates objData.eqp (the model) but
-    // skips the inventory flag in some states. eqp.ar and strClassName come straight from the server's equipItem and
-    // updateClass packets, so they are the truth; this copies them onto the class items' bEquip.
-    // Only the class slot: other slots can keep an eqp entry after an unequip that does not unload the model.
+    // Repairs the class slot's bEquip flags only when they are inconsistent (no class or several classes flagged).
+    // In Game4000 the equipItem handler always sets bEquip (Avatar.equipItem) when the item is in the inventory,
+    // but only updates objData.eqp while the avatar's pMC exists: an equip answered during a map join leaves
+    // eqp.ar on the old class. So a single flagged class is the freshest data and is never overridden; eqp.ar and
+    // strClassName are only a fallback to pick the class when the flags themselves are broken.
     // Returns whether any flag changed.
     public static function syncClassEquip():String {
         try {
@@ -51,6 +52,15 @@ public class Inventory {
             }
             var target:Object = null;
             var item:Object;
+            var flagged:int = 0;
+            for each (item in avatar.items) {
+                if (item != null && item.sES == "ar" && int(item.bEquip) == 1) {
+                    flagged++;
+                }
+            }
+            if (flagged == 1) {
+                return "false";
+            }
             var eqp:* = avatar.objData.eqp;
             if (eqp != null && eqp.ar != null && eqp.ar.ItemID != null) {
                 for each (item in avatar.items) {
