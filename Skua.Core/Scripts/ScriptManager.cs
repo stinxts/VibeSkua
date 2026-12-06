@@ -201,6 +201,10 @@ public partial class ScriptManager : ObservableObject, IScriptManager, IDisposab
     public string? OverrideStorage { get; set; }
     public bool SilentConfig { get; set; }
 
+    // Options storage the current run was started with (an options profile, or null for the script's own),
+    // so a restart reuses it instead of falling back to the default options.
+    private string? _runOverrideStorage;
+
     public CancellationTokenSource? ScriptCts { get; private set; }
 
     public bool ShouldExit => ScriptCts?.IsCancellationRequested ?? false;
@@ -229,6 +233,7 @@ public partial class ScriptManager : ObservableObject, IScriptManager, IDisposab
         // Read before the first await: callers (scheduler, Army Queue) set and clear OverrideStorage around their
         // own work, so it may belong to another task by the time this start builds its options.
         string? overrideStorage = OverrideStorage;
+        _runOverrideStorage = overrideStorage;
 
         using IDiagnosticActivity startActivity = _diagnostics.BeginActivity("Script", "Start", scriptCorrelationId);
 
@@ -424,11 +429,24 @@ public partial class ScriptManager : ObservableObject, IScriptManager, IDisposab
     public async Task RestartScriptAsync()
     {
         Trace.WriteLine("Restarting script");
+        string? runStorage = _runOverrideStorage;
         await StopScript(false);
         await Task.Run(async () =>
         {
             await Task.Delay(5000);
-            await StartScript();
+            // StartScript reads OverrideStorage before its first await, so restore the caller's value right after.
+            string? previous = OverrideStorage;
+            OverrideStorage = runStorage;
+            Task<Exception?> start;
+            try
+            {
+                start = StartScript();
+            }
+            finally
+            {
+                OverrideStorage = previous;
+            }
+            await start;
         });
     }
 
