@@ -160,6 +160,7 @@ public partial class ScriptLoaderViewModel : BotControlViewModelBase
     {
         ScriptStatus = "Compiling...";
         string? profileStorage = ResolveProfileForStart();
+        string? launcherStorage = ScriptManager.OverrideStorage;
         bool profileApplied = ApplyProfileOverride(profileStorage);
         Task<Exception?> start;
         try
@@ -172,8 +173,7 @@ public partial class ScriptLoaderViewModel : BotControlViewModelBase
             if (profileApplied)
                 ScriptManager.OverrideStorage = null;
         }
-        if (profileApplied)
-            Ioc.Default.GetService<ILogService>()?.ScriptLog($"[Options] Using profile \"{SelectedScriptProfile?.Name}\".");
+        LogOptionsForStart(profileStorage, launcherStorage);
         Exception? ex = await start;
         if (ex is not null)
         {
@@ -343,7 +343,10 @@ public partial class ScriptLoaderViewModel : BotControlViewModelBase
             RefreshScriptProfiles(_launchProfile);
             _profileChosenManually = true;
             if (username is not null)
-                SaveSelection(username, NullIfEmpty(SelectedScriptProfile?.Storage));
+                SaveSelection(username, _launchProfile);
+            // The launcher's profile is used as given: the list may not show it (its file could not be read, or the
+            // script path gave another key), and falling back to Default would run with the wrong options.
+            return _launchProfile;
         }
         else if (username is not null)
         {
@@ -355,6 +358,35 @@ public partial class ScriptLoaderViewModel : BotControlViewModelBase
 
         return NullIfEmpty(SelectedScriptProfile?.Storage);
     }
+
+    // Says in the Script log which options this start loads, so a run with the wrong options can be traced.
+    private void LogOptionsForStart(string? profileStorage, string? launcherStorage)
+    {
+        ILogService? log = Ioc.Default.GetService<ILogService>();
+        if (log is null)
+            return;
+
+        if (launcherStorage is not null)
+        {
+            log.ScriptLog(profileStorage is null || profileStorage == launcherStorage
+                ? $"[Options] Using the options storage \"{launcherStorage}\" set by the launcher."
+                : $"[Options] Profile \"{ProfileName(profileStorage)}\" not used: the launcher set the options storage \"{launcherStorage}\".");
+            return;
+        }
+
+        if (profileStorage is null)
+        {
+            log.ScriptLog("[Options] Using the Default options.");
+            return;
+        }
+
+        log.ScriptLog($"[Options] Using profile \"{ProfileName(profileStorage)}\".");
+        if (!File.Exists(ScriptOptionProfiles.OptionsFile(profileStorage)))
+            log.ScriptLog($"[Options] Profile \"{ProfileName(profileStorage)}\" has no saved options ({profileStorage}.cfg): the script's default values are used.");
+    }
+
+    private string ProfileName(string storage) =>
+        ScriptProfiles.FirstOrDefault(p => p.Storage == storage)?.Name ?? storage;
 
     // Leaves an OverrideStorage set by someone else alone (e.g. a client the Manager started with its own options).
     private bool ApplyProfileOverride(string? storage)
