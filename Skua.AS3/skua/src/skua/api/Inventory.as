@@ -38,67 +38,6 @@ public class Inventory {
         return Boolean(store.has(itemID)).toString();
     }
 
-    // Repairs the class slot's bEquip flags only when they are inconsistent (no class or several classes flagged).
-    // In Game4000 the equipItem handler always sets bEquip (Avatar.equipItem) when the item is in the inventory,
-    // but only updates objData.eqp while the avatar's pMC exists: an equip answered during a map join leaves
-    // eqp.ar on the old class. So a single flagged class is the freshest data and is never overridden; eqp.ar and
-    // strClassName are only a fallback to pick the class when the flags themselves are broken.
-    // Returns whether any flag changed.
-    public static function syncClassEquip():String {
-        try {
-            var avatar:* = Main.instance.game.world.myAvatar;
-            if (avatar == null || avatar.items == null || avatar.objData == null) {
-                return "false";
-            }
-            var target:Object = null;
-            var item:Object;
-            var flagged:int = 0;
-            for each (item in avatar.items) {
-                if (item != null && item.sES == "ar" && int(item.bEquip) == 1) {
-                    flagged++;
-                }
-            }
-            if (flagged == 1) {
-                return "false";
-            }
-            var eqp:* = avatar.objData.eqp;
-            if (eqp != null && eqp.ar != null && eqp.ar.ItemID != null) {
-                for each (item in avatar.items) {
-                    if (item != null && item.sES == "ar" && int(item.ItemID) == int(eqp.ar.ItemID)) {
-                        target = item;
-                        break;
-                    }
-                }
-            }
-            if (target == null && avatar.objData.strClassName != null) {
-                var className:String = String(avatar.objData.strClassName).toLowerCase();
-                for each (item in avatar.items) {
-                    if (item != null && item.sES == "ar" && String(item.sName).toLowerCase() == className) {
-                        target = item;
-                        break;
-                    }
-                }
-            }
-            if (target == null) {
-                return "false";
-            }
-            var changed:Boolean = false;
-            for each (item in avatar.items) {
-                if (item == null || item.sES != "ar") {
-                    continue;
-                }
-                var wanted:int = item == target ? 1 : 0;
-                if (int(item.bEquip) != wanted) {
-                    item.bEquip = wanted;
-                    changed = true;
-                }
-            }
-            return changed.toString();
-        } catch (e:Error) {
-        }
-        return "false";
-    }
-
     public static function inventoryPool(itemJson:String):String {
         var cat:* = categories();
         return cat == null ? "bag" : cat.poolOf(JSON.parse(itemJson));

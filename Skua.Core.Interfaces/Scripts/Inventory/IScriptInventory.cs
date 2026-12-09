@@ -30,14 +30,6 @@ public interface IScriptInventory : ICanEquip
     /// <summary>Checks the current character's local favorite mark.</summary>
     bool IsFavorited(int itemId);
 
-    /// <summary>
-    /// Repairs the class equipped flags when they are inconsistent (no class or more than one class flagged),
-    /// picking the class from the game's equipment data. A single flagged class is left as is: on Game4000 it is
-    /// fresher than the equipment data, which is not updated for an equip answered during a map join.
-    /// </summary>
-    /// <returns><see langword="true"/> if any flag was corrected.</returns>
-    bool SyncClassEquip();
-
     /// <summary>Checks whether the specified inventory item is favorited.</summary>
     bool IsFavorited(InventoryItem item) => IsFavorited(item.ID);
 

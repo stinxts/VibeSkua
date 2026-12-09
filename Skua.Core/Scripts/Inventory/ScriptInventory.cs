@@ -65,40 +65,8 @@ public partial class ScriptInventory : IScriptInventory
 
     public bool IsFavorited(int itemId) => Flash.Call<bool>("isFavoriteItem", itemId);
 
-    public bool SyncClassEquip() => Flash.Call<bool>("syncClassEquip");
-
-    // For a class, repair inconsistent flags (none or several classes flagged, see SyncClassEquip) before
-    // answering from them.
-    public bool IsEquipped(int id)
-    {
-        IScriptInventory inventory = this;
-        if (!inventory.TryGetItem(id, out InventoryItem? item))
-            return false;
-        if (item!.Category != ItemCategory.Class)
-            return item.Equipped;
-        if (SyncClassEquip() && !inventory.TryGetItem(id, out item))
-            return false;
-        return item!.Equipped;
-    }
-
-    public bool IsEquipped(string name)
-    {
-        IScriptInventory inventory = this;
-        if (!inventory.TryGetItem(name, out InventoryItem? item))
-            return false;
-        if (item!.Category != ItemCategory.Class)
-            return item.Equipped;
-        if (SyncClassEquip() && !inventory.TryGetItem(name, out item))
-            return false;
-        return item!.Equipped;
-    }
-
     public void EquipItem(int id)
     {
-        // A class the server already has on needs no request: resending it gets no answer that fixes the flag,
-        // only the game's "Please slow down" warning.
-        if (((IScriptInventory)this).TryGetItem(id, out InventoryItem? owned) && owned!.Category == ItemCategory.Class && IsEquipped(id))
-            return;
         Wait.ForActionCooldown(GameActions.EquipItem);
         dynamic item = new ExpandoObject();
         item.ItemID = id;

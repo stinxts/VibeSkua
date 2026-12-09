@@ -317,8 +317,6 @@ public class ScriptInterface : IScriptInterface, IScriptInterfaceManager, IDispo
                         return;
                     }
 
-                    // Game4000 can leave a stale equipped flag on the previous class; correct it before reading it.
-                    Inventory.SyncClassEquip();
                     InventoryItem? equippedClass = Inventory.Items?.Find(item => item is { Equipped: true, Category: ItemCategory.Class });
                     // iCurCP is progress within the current class rank; iCPToRank is that rank's point requirement.
                     int currentClassPoints = Flash.GetGameObject<int>("world.myAvatar.objData.iCurCP", 0);
