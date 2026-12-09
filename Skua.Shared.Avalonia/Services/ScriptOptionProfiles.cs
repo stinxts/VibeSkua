@@ -30,9 +30,22 @@ public static class ScriptOptionProfiles
     /// <summary>Client argument naming the profile (storage or <see cref="DefaultValue"/>) a launched client uses.</summary>
     public const string LaunchArgument = "--script-options-profile";
 
-    /// <summary>The OverrideStorage for a profile value: null for Default (the script's own options file).</summary>
-    public static string? StorageFor(string? value) =>
-        string.IsNullOrEmpty(value) || value == DefaultValue ? null : value;
+    /// <summary>
+    /// The OverrideStorage for a profile value: null for Default (the script's own options file). A value that is not
+    /// a plain file name (it could come from an imported playlist or queue) also gives null, so it can never point the
+    /// options file outside the options folder.
+    /// </summary>
+    public static string? StorageFor(string? value)
+    {
+        if (string.IsNullOrEmpty(value) || value == DefaultValue)
+            return null;
+        if (value.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || value.Trim('.').Length == 0)
+        {
+            Trace.WriteLine($"[ScriptOptionProfiles] Ignored the options profile \"{value}\": not a valid storage name.");
+            return null;
+        }
+        return value;
+    }
 
     /// <summary>
     /// Opens the options window of <paramref name="scriptPath"/> for a profile value (Default or a profile's
@@ -175,7 +188,13 @@ public static class ScriptOptionProfiles
             string baseName = Path.GetFileNameWithoutExtension(scriptKey);
             foreach (char invalid in Path.GetInvalidFileNameChars())
                 baseName = baseName.Replace(invalid, '_');
-            created = new Profile { Name = name, Storage = $"Profile_{baseName}_{Guid.NewGuid().ToString("N")[..8]}" };
+            // The storage names the profile's options file, so it must not be one another profile already uses.
+            string storage;
+            do
+                storage = $"Profile_{baseName}_{Guid.NewGuid().ToString("N")[..8]}";
+            while (data.Scripts.Values.Any(list => list.Any(p => p.Storage.Equals(storage, StringComparison.OrdinalIgnoreCase)))
+                   || File.Exists(OptionsFile(storage)));
+            created = new Profile { Name = name, Storage = storage };
             profiles.Add(created);
         });
         return created;

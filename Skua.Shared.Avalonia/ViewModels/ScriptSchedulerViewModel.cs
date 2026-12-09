@@ -422,7 +422,9 @@ public partial class ScriptSchedulerViewModel : BotControlViewModelBase
                     isSameScript = string.Equals(currentLoaded, nextScript.Path, StringComparison.OrdinalIgnoreCase);
                 }
 
-                if (isSameScript)
+                // The running script is this item only if it also runs with this item's options; a same-path item
+                // with another profile restarts with its own.
+                if (isSameScript && string.Equals(_manager.OverrideStorage, nextScript.Storage, StringComparison.OrdinalIgnoreCase))
                 {
                     nextScript.Status = "Running";
                     _scriptStopwatch.Restart();

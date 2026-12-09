@@ -1180,7 +1180,12 @@ public partial class MainWindow : Window
                 scriptName = scriptName.Replace(invalid, '_');
 
             List<string> logs = Ioc.Default.GetRequiredService<ILogService>().GetLogs(Skua.Core.Models.LogType.Script);
-            File.WriteAllLines(Path.Combine(folder, $"{scriptName}-P{position}.txt"), logs);
+            // Written under a temporary name and then renamed: the host counts a client as done once its .txt exists,
+            // so the file must only appear complete.
+            string target = Path.Combine(folder, $"{scriptName}-P{position}.txt");
+            string temp = target + ".part";
+            File.WriteAllLines(temp, logs);
+            File.Move(temp, target, overwrite: true);
         }
         catch (Exception ex)
         {

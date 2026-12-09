@@ -177,6 +177,8 @@ public partial class ScriptLoaderViewModel : BotControlViewModelBase
         Exception? ex = await start;
         if (ex is not null)
         {
+            // Also in the Script log: a start the Manager launched has no one watching the dialog.
+            Ioc.Default.GetService<ILogService>()?.ScriptLog($"[Start] Error while starting script: {ex.Message}");
             if (ex is ScriptVersionException versionEx)
             {
                 _dialogService.ShowMessageBox($"Error while starting script:\r\n{ex.Message}", "Version Error");

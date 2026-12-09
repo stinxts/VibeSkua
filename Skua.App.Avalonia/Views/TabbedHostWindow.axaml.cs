@@ -3286,18 +3286,23 @@ public partial class TabbedHostWindow : Window
     {
         var dialogService = Ioc.Default.GetRequiredService<IDialogService>();
 
-        List<(IntPtr Hwnd, int Position)> targets = new();
-        int position = 0;
-        foreach (TabItem tab in InstancesTabControl.Items.OfType<TabItem>())
+        // Clients and their tab positions; read again after the folder picker, since tabs can move while it is open.
+        List<(IntPtr Hwnd, int Position)> CollectTargets()
         {
-            if (!_tabs.TryGetValue(tab, out TabInfo? info))
-                continue;
-            position++;
-            if (info.ChildHwnd != IntPtr.Zero && info.Process is { HasExited: false })
-                targets.Add((info.ChildHwnd, position));
+            List<(IntPtr Hwnd, int Position)> found = new();
+            int position = 0;
+            foreach (TabItem tab in InstancesTabControl.Items.OfType<TabItem>())
+            {
+                if (!_tabs.TryGetValue(tab, out TabInfo? info))
+                    continue;
+                position++;
+                if (info.ChildHwnd != IntPtr.Zero && info.Process is { HasExited: false })
+                    found.Add((info.ChildHwnd, position));
+            }
+            return found;
         }
 
-        if (targets.Count == 0)
+        if (CollectTargets().Count == 0)
         {
             dialogService.ShowMessageBox("There are no open clients in this window.", "Save All Logs");
             return;
@@ -3314,6 +3319,13 @@ public partial class TabbedHostWindow : Window
         string? baseFolder = global::Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(pickedFolder);
         if (string.IsNullOrWhiteSpace(baseFolder))
             return;
+
+        List<(IntPtr Hwnd, int Position)> targets = CollectTargets();
+        if (targets.Count == 0)
+        {
+            dialogService.ShowMessageBox("There are no open clients in this window.", "Save All Logs");
+            return;
+        }
 
         if (MenuSaveAllLogs != null) MenuSaveAllLogs.IsEnabled = false;
         string? requestFile = null;
